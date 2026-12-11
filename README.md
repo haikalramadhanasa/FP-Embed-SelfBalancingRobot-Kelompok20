@@ -1,5 +1,7 @@
 # Self-Balancing Robot
 Sistem robot pendulum terbalik dua roda berbasis ESP32 dan sensor IMU MPU6050 dengan kendali keseimbangan real-time.
+Kelompok 20
+Haikal Ramadhana Safari (5024241055)
 
 ---
 

@@ -52,3 +52,19 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 | 8 | Material Sasis & Mekanik | Sasis Bertingkat (Akrilik / 3D Print), Spacer, Mur-Baut, Kabel Jumper | 1 paket | Rp 35.000 | Rp 35.000 |
 | **Total** | **Total Biaya Riil Keseluruhan** | | | | **Rp 241.000** |
 
+
+### Pinout Robot
+| Modul / Komponen | Pin / Terminal Modul | Terhubung Ke | Fungsi / Keterangan |
+| :--- | :--- | :--- | :--- |
+| **MPU-6050 (Lantai 3)** | `VCC` | Output LM2596 / 3.3V–5V sesuai modul | Catu daya sensor IMU |
+| **MPU-6050 (Lantai 3)** | `GND` | `GND` bersama (*common ground*) | Referensi ground I2C & daya |
+| **MPU-6050 (Lantai 3)** | `SDA` | `GPIO 21` (ESP32) | Data I2C (`Wire.begin(21, 22)`) |
+| **MPU-6050 (Lantai 3)** | `SCL` | `GPIO 22` (ESP32) | Clock I2C (`Wire.begin(21, 22)`) |
+| **L298N - Motor 1 (Kiri)** | `ENA` | Pin PWM ESP32 (mis. `GPIO 27`) | Kontrol kecepatan PWM Motor 1 |
+| **L298N - Motor 1 (Kiri)** | `IN1`, `IN2` | Pin GPIO ESP32 (mis. `GPIO 25`, `GPIO 26`) | Kontrol arah maju/mundur Motor 1 |
+| **L298N - Motor 1 (Kiri)** | `OUT1`, `OUT2` | Terminal Motor DC TT Kiri | Daya output H-bridge Motor 1 |
+| **L298N - Motor 2 (Kanan)** | `ENB` | Pin PWM ESP32 (mis. `GPIO 12` — *strapping*) | Kontrol kecepatan PWM Motor 2 |
+| **L298N - Motor 2 (Kanan)** | `IN3`, `IN4` | Pin GPIO ESP32 (mis. `GPIO 33`, `GPIO 14`) | Kontrol arah maju/mundur Motor 2 |
+| **L298N - Motor 2 (Kanan)** | `OUT3`, `OUT4` | Terminal Motor DC TT Kanan | Daya output H-bridge Motor 2 |
+| **Daya & *Buck Converter*** | `12V / VMS` (L298N) & `IN+` (LM2596) | Kutub `+` Baterai 2S (Lantai 1) | Sumber daya utama |
+| **Daya & *Buck Converter*** | `GND` (L298N, LM2596, ESP32, MPU) | Kutub `-` Baterai 2S | *Common ground* seluruh sistem |

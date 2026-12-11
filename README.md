@@ -68,3 +68,59 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 | **L298N - Motor 2 (Kanan)** | `OUT3`, `OUT4` | Terminal Motor DC TT Kanan | Daya output H-bridge Motor 2 |
 | **Daya & *Buck Converter*** | `12V / VMS` (L298N) & `IN+` (LM2596) | Kutub `+` Baterai 2S (Lantai 1) | Sumber daya utama |
 | **Daya & *Buck Converter*** | `GND` (L298N, LM2596, ESP32, MPU) | Kutub `-` Baterai 2S | *Common ground* seluruh sistem |
+
+## 2. Implementasi Metode (Inti Teknis)
+
+### 2.1 Data Akuisisi & Filtering (MPU-6050)
+
+Sensor **MPU-6050** (alamat I2C `0x68`, terhubung ke `SDA = GPIO 21` dan `SCL = GPIO 22`) menyediakan data mentah *accelerometer* (percepatan linear pada sumbu X, Y, Z) dan *gyroscope* (kecepatan sudut rotasi pada sumbu X, Y, Z). Masing-masing sumber data memiliki kelemahan jika dipakai sendirian pada robot 2WD:
+
+* **Accelerometer:** Akurat dalam jangka panjang untuk menentukan arah gravitasi (sudut statis), tetapi sangat rentan terhadap *high-frequency noise* akibat getaran motor DC TT, benturan lantai, dan percepatan horizontal saat robot bergerak maju/mundur.
+* **Gyroscope:** Responsif dan halus dalam jangka pendek serta tidak terpengaruh langsung oleh percepatan linear sesaat, tetapi mengalami *drift* (akumulasi kesalahan sudut) seiring waktu akibat integrasi kecepatan sudut dan *bias* sensor.
+
+Untuk menggabungkan keduanya secara ringan dan cepat di loop kontrol ESP32, digunakan **Complementary Filter** dengan langkah waktu terukur (`dt` dalam detik dari selisih `micros()`):
+
+1. **Kalibrasi Bias Gyroscope Saat Startup:** Saat robot ditahan diam tegak pada awal menyala, sejumlah sampel pembacaan *gyroscope* dirata-ratakan untuk mengestimasi *offset* awal (`gyroBiasX`, `gyroBiasY`) sebelum dikonversi ke derajat per detik (`deg/s`).
+2. **Estimasi Sudut dari Accelerometer:** Sudut kemiringan dihitung dari komponen percepatan gravitasi menggunakan fungsi trigonometri (`atan2`, dikonversi dari radian ke derajat).
+3. **Penggabungan Complementary Filter:**
+   $$\theta_k = \alpha \cdot (\theta_{k-1} + \omega_{\text{gyro}} \cdot \Delta t) + (1 - \alpha) \cdot \theta_{\text{acc}}$$
+   dengan:
+   * $\theta_k$ : estimasi sudut kemiringan terkini (derajat, pada sumbu utama yang sesuai orientasi *chassis* di lantai 3).
+   * $\omega_{\text{gyro}}$ : kecepatan sudut *gyroscope* setelah dikurangi *bias* (deg/s).
+   * $\Delta t$ : selang waktu antar iterasi loop kontrol (detik).
+   * $\alpha$ : bobot *filter* (misalnya `0.985`), sehingga *gyroscope* mendominasi respons cepat jangka pendek dan *accelerometer* mengoreksi *drift* jangka panjang secara bertahap.
+
+---
+
+### 2.2 Sistem Kontrol (PID) & Strategi Gerak
+
+Sistem kendali utama menggunakan algoritma **PID (Proportional–Integral–Derivative)** untuk menghitung sinyal koreksi keseimbangan berdasarkan selisih antara sudut aktual robot dan target sudut keseimbangan (*setpoint*):
+
+$$e(t) = \theta_{\text{setpoint}}(t) - \theta_{\text{aktual}}(t)$$
+
+$$u_{\text{PID}}(t) = K_p \, e(t) + K_i \int e(\tau)\,d\tau + K_d \, \frac{de(t)}{dt}$$
+
+Dalam implementasi diskrit pada loop mikrokontroler dengan interval $\Delta t$:
+
+* **Proportional ($K_p$):** Memberikan respons langsung sebanding dengan besar kemiringan robot. Nilai terlalu kecil membuat robot lambat menahan jatuh; nilai terlalu besar memicu osilasi cepat.
+* **Integral ($K_i$):** Mengakumulasi *error* sisa dari waktu ke waktu untuk membantu mengatasi *offset* kecil yang persisten (seperti ketidakseimbangan pusat massa atau *trim* ringan). Dibatasi (*clamping* / *anti-windup*) agar tidak memicu lonjakan saat robot rebah.
+* **Derivative ($K_d$):** Menghitung laju perubahan *error* terhadap waktu ($\Delta \text{error} / \Delta t$) sebagai peredam (*damping*) agar robot tidak melampaui titik tegak (*overshoot*) atau bergetar liar saat mendekati keseimbangan.
+
+#### Penanganan Karakteristik Hardware & Gerak
+* **Setpoint Sudut Keseimbangan (`setpointDeg`):** Dikalibrasi sesuai posisi tegak seimbang aktual robot saat dirakit (tidak selalu tepat `0.0°` karena posisi dudukan sensor/bodi). Saat robot dikendalikan maju atau mundur menggunakan controller Xbox (`Bluepad32`), `setpointDeg` digeser secara halus (*slew-rate limited*) dalam batas kecil agar robot melaju sambil tetap menjaga keseimbangan, bukan sekadar menyuntikkan PWM mentah.
+* **Kompensasi Deadzone Motor & Batas Aman (*Fall Cutoff*):** Output kontrol disesuaikan dengan batas bawah PWM agar motor TT melewati friksi awal saat diperlukan, sementara jika kemiringan melewati batas sudut aman (misalnya `±35°`–`±40°`), output motor dihentikan (`0`) sebagai pengaman saat robot roboh.
+* **Diferensial Belok:** Perintah belok diterapkan sebagai *offset* berlawanan arah (`+diffCmd` pada satu sisi motor dan `-diffCmd` pada sisi lainnya) di atas output keseimbangan agar arah hadap berubah tanpa mengabaikan stabilitas kemiringan.
+
+#### Proses Tuning & Parameter Akhir
+1. **Verifikasi Arah & Kalibrasi `setpointDeg`:** Pastikan sumbu sudut dan polaritas putaran motor mengoreksi arah jatuh, lalu tentukan nilai `setpointDeg` saat robot berdiri tegak setimbang.
+2. **Tuning Bertahap (`P` → `D` → `I`):** Mulai dengan $K_i = 0$, naikkan $K_p$ hingga robot mulai bereaksi menahan jatuh, tambahkan $K_d$ untuk meredam ayunan bolak-balik, lalu tambahkan $K_i$ kecil bila diperlukan.
+3. **Parameter Akhir Hasil Kalibrasi:**
+
+| Parameter | Nilai / Keterangan di Kode | Catatan Kalibrasi |
+| :--- | :--- | :--- |
+| `setpointDeg` *(netral)* | `[Isi nilai sudut tegak hasil uji, mis. 0.0°]` | Disesuaikan dengan posisi tegak aktual *chassis* |
+| `kp` | `[Isi nilai Kp akhir, mis. 18.0]` | Disesuaikan dengan berat *chassis* & tegangan baterai 2S |
+| `ki` | `[Isi nilai Ki akhir, mis. 0.0 / nilai kecil]` | Dibatasi *anti-windup* agar aman saat roboh |
+| `kd` | `[Isi nilai Kd akhir, mis. 0.8]` | Disesuaikan untuk meredam *overshoot* & getaran |
+| `FALL_ANGLE_LIMIT` | `[Isi batas sudut, mis. 40.0°]` | *Kill-switch* otomatis saat robot rebah |
+| Filter / Loop Rate | Complementary Filter ($\alpha \approx 0.985$), loop $\sim 200\text{ Hz}$ | Menyeimbangkan respons cepat & reduksi *noise* |

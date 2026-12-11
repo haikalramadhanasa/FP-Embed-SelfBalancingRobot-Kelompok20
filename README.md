@@ -52,6 +52,10 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 | 8 | Material Sasis & Mekanik | Sasis Bertingkat (Akrilik / 3D Print), Spacer, Mur-Baut, Kabel Jumper | 1 paket | Rp 35.000 | Rp 35.000 |
 | **Total** | **Total Biaya Riil Keseluruhan** | | | | **Rp 241.000** |
 
+### arsitektur sistem
+## Wiring Diagram
+![Skematik Wiring Self-Balancing Robot 3-Tier](assets/WiringDiagram.png)
+
 
 ### Pinout Robot
 | Modul / Komponen | Pin / Terminal Modul | Terhubung Ke | Fungsi / Keterangan |
@@ -124,3 +128,4 @@ Dalam implementasi diskrit pada loop mikrokontroler dengan interval $\Delta t$:
 | `kd` | `[Isi nilai Kd akhir, mis. 0.8]` | Disesuaikan untuk meredam *overshoot* & getaran |
 | `FALL_ANGLE_LIMIT` | `[Isi batas sudut, mis. 40.0°]` | *Kill-switch* otomatis saat robot rebah |
 | Filter / Loop Rate | Complementary Filter ($\alpha \approx 0.985$), loop $\sim 200\text{ Hz}$ | Menyeimbangkan respons cepat & reduksi *noise* |
+

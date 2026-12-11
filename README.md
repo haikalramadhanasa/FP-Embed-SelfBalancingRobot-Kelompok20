@@ -54,6 +54,38 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 
 ## arsitektur sistem
 
+### Block Diagram
+
+```mermaid
+flowchart LR
+    subgraph L1["Lantai 1: Daya & Aktuator"]
+        BAT["Baterai 2S"]
+        M1["Motor TT Kiri"]
+        M2["Motor TT Kanan"]
+    end
+
+    subgraph L2["Lantai 2: Kontrol & Driver"]
+        ESP["ESP32"]
+        L298["L298N"]
+    end
+
+    subgraph L3["Lantai 3: Sensor & Buck"]
+        BUCK["LM2596"]
+        MPU["MPU-6050"]
+    end
+
+    PAD["Xbox Controller\n(Bluepad32)"] -.->|"BLE"| ESP
+    MPU -->|"I2C (SDA=21, SCL=22)"| ESP
+    ESP -->|"PWM & Arah"| L298
+    L298 -->|"OUT1/OUT2"| M1
+    L298 -->|"OUT3/OUT4"| M2
+
+    BAT -->|"V_BAT"| L298
+    BAT -->|"V_BAT"| BUCK
+    BUCK -->|"Tegangan Logika"| ESP
+    BUCK -->|"Daya Sensor"| MPU
+```
+
 ### Wiring Diagram
 ![Skematik Wiring Self-Balancing Robot 3-Tier](assets/WiringDiagram.png)
 

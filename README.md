@@ -49,4 +49,3 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 | 8 | Material Sasis & Mekanik | Sasis Bertingkat (Akrilik / 3D Print), Spacer, Mur-Baut, Kabel Jumper | 1 paket | Rp 35.000 | Rp 35.000 |
 | **Total** | **Total Biaya Riil Keseluruhan** | | | | **Rp 241.000** |
 
-> **Catatan:** Sesuaikan angka harga satuan, jenis material sasis spesifik (misalnya akrilik atau filamen 3D print), serta target jarak/kecepatan pada bagian Tujuan sesuai data riil proyek Anda.

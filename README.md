@@ -52,8 +52,9 @@ Tujuan utama dari perancangan dan pengujian sistem pendulum terbalik dua roda in
 | 8 | Material Sasis & Mekanik | Sasis Bertingkat (Akrilik / 3D Print), Spacer, Mur-Baut, Kabel Jumper | 1 paket | Rp 35.000 | Rp 35.000 |
 | **Total** | **Total Biaya Riil Keseluruhan** | | | | **Rp 241.000** |
 
-### arsitektur sistem
-## Wiring Diagram
+## arsitektur sistem
+
+### Wiring Diagram
 ![Skematik Wiring Self-Balancing Robot 3-Tier](assets/WiringDiagram.png)
 
 

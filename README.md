@@ -162,5 +162,7 @@ Dalam implementasi diskrit pada loop mikrokontroler dengan interval $\Delta t$:
 | `FALL_ANGLE_LIMIT` | `[Isi batas sudut, mis. 40.0°]` | *Kill-switch* otomatis saat robot rebah |
 | Filter / Loop Rate | Complementary Filter ($\alpha \approx 0.985$), loop $\sim 200\text{ Hz}$ | Menyeimbangkan respons cepat & reduksi *noise* |
 
-## Video dokumentasi robot
+## Kesimpulan dan dokumentasi
+Robot self balancing yang kelompok kami kerjakan dapat menyeimbangkan badannya sendiri dengan noise serta getaran yang lumayan konsisten. Disamping itu, robot juga memiliki deteksi sudut yang kurang konsisten sehingga sering lebih condong ke arah tertentu.
+### Video dokumentasi robot
 [![video](https://img.youtube.com/vi/lYJKnT8_9k4/hqdefault.jpg)](https://www.youtube.com/shorts/lYJKnT8_9k4)

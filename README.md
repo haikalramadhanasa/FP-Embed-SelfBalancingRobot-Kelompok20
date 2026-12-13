@@ -3,6 +3,8 @@ Sistem robot pendulum terbalik dua roda berbasis ESP32 dan sensor IMU MPU6050 de
 
 ### Kelompok 20
 Haikal Ramadhana Safari (5024241055)
+Rayyan Fathanza (5024241056)
+Khalil Gibral Al Azhar (5024241100)
 
 ---
 
